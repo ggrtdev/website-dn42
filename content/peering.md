@@ -16,8 +16,8 @@ desc = 'Open peering policy. Every session lands on a router running ggrt.'
 
 ## Policy
 
-- We are a **stub**: we announce only our own prefixes, never routes learned from other peers.
-- We accept routes inside dn42 space (`172.20.0.0/14`, `172.31.0.0/16`, `10.0.0.0/8`, `fd00::/8`) and reject everything else.
+- We are **transit**: we announce our own prefixes and the routes we learn from other peers.
+- We accept routes inside dn42 space (`172.20.0.0/14`, `172.31.0.0/16`, `10.0.0.0/8`, `fd00::/8`) and reject everything else, including routes inside our own prefixes.
 - Low latency to Seattle is preferred, but not required.
 
 ## Request a session
