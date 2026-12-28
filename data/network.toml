@@ -6,23 +6,31 @@ contact = "dn42@roggnet.com"
 
 [[pops]]
 name = "SEA1"
-city = "Seattle, US"
+city = "Seattle"
+country = "us"
+country_name = "United States"
+router_id = "172.23.211.1"
 region = "us-west-2"
 coords = [47.6062, -122.3321]
 role = "dn42 edge"
 detail = "Terminates external WireGuard + eBGP sessions"
 originates = "172.23.211.0/28"
+services = "BGP + kernel routes (krib)"
 open = true
 dashboard = "/dashboards/sea1/"
 
 [[pops]]
 name = "CMH1"
-city = "Columbus, US"
+city = "Columbus"
+country = "us"
+country_name = "United States"
+router_id = "172.23.211.2"
 region = "us-east-2"
 coords = [39.9612, -82.9988]
-role = "internal + monitoring"
-detail = "iBGP to SEA1, hosts Prometheus + Grafana"
+role = "internal"
+detail = "Reaches dn42 through SEA1 over iBGP"
 originates = "172.23.211.16/28"
+services = "BGP only"
 open = false
 dashboard = "/dashboards/cmh1/"
 

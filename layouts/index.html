@@ -9,47 +9,51 @@
       <a class="btn btn-primary" href="{{ "/peering/" | relURL }}">Peer with us →</a>
       <a class="btn" href="{{ "/dashboards/" | relURL }}">Live dashboards</a>
     </div>
-
-    <div class="facts card">
-      {{ range slice
-        (dict "label" "ASN" "value" $n.asn)
-        (dict "label" "IPv4" "value" $n.ipv4)
-        (dict "label" "IPv6" "value" $n.ipv6)
-        (dict "label" "Daemon" "value" "ggbgpd (Rust)" "nocopy" true)
-      }}
-      <div class="fact">
-        <p class="fact-label">{{ .label }}</p>
-        <p class="fact-value">{{ .value }}</p>
-        {{ if not .nocopy }}<button class="copy" type="button" data-copy="{{ .value }}" aria-label="Copy {{ .label }}">copy</button>{{ end }}
-      </div>
-      {{ end }}
-    </div>
   </div>
 </section>
 
 <section class="section">
   <div class="container">
     <h2>Network</h2>
-    <p class="section-lede">{{ len $n.pops }} POPs joined by iBGP. External sessions terminate at the edge over WireGuard.</p>
     <div class="network">
       <div id="pop-map" class="pop-map" aria-label="Map of POPs"></div>
-      <div class="pops">
-        {{ range $n.pops }}
-        <a class="pop card" href="{{ .dashboard | relURL }}">
-          <div class="pop-head">
-            <p class="pop-name">{{ .name }}</p>
+      <div class="pops" role="tablist" aria-label="POPs" aria-orientation="vertical">
+        {{ range $i, $p := $n.pops }}
+        {{ $id := lower .name }}
+        <a class="pop card" role="tab" id="tab-{{ $id }}" href="#{{ $id }}" data-pop="{{ $id }}" aria-controls="{{ $id }}" aria-selected="{{ eq $i 0 }}">
+          <span class="pop-head">
+            <span class="pop-name"><img class="flag" src="{{ printf "flags/%s.svg" .country | relURL }}" alt="{{ .country_name }}" width="23" height="12">{{ .name }}</span>
             {{ if .open }}<span class="badge badge-ok">open for peering</span>{{ else }}<span class="badge">internal</span>{{ end }}
-          </div>
-          <p class="pop-meta">{{ .city }} · {{ .role }}</p>
-          <dl>
-            <dt>Region</dt><dd>{{ .region }}</dd>
-            <dt>Originates</dt><dd>{{ .originates }}</dd>
-            <dt>Role</dt><dd>{{ .detail }}</dd>
-          </dl>
+          </span>
+          <span class="pop-meta">{{ .city }} · {{ .role }}</span>
         </a>
         {{ end }}
       </div>
     </div>
+
+    {{ range $n.pops }}
+    {{ $id := lower .name }}
+    <div class="pop-panel card" role="tabpanel" id="{{ $id }}" aria-labelledby="tab-{{ $id }}">
+      <div class="pop-detail">
+        <h3><img class="flag" src="{{ printf "flags/%s.svg" .country | relURL }}" alt="" width="23" height="12">{{ .name }}</h3>
+        <dl>
+          <dt>Location</dt><dd>{{ .city }}, {{ .country_name }}</dd>
+          <dt>Region</dt><dd>{{ .region }}</dd>
+          <dt>Router ID</dt><dd>{{ .router_id }}</dd>
+          <dt>Originates</dt><dd>{{ .originates }}</dd>
+          <dt>Role</dt><dd>{{ .detail }}</dd>
+          <dt>ggrtd</dt><dd>{{ .services }}</dd>
+        </dl>
+        <a class="btn" href="{{ .dashboard | relURL }}">Live dashboard →</a>
+      </div>
+      <figure class="conf">
+        <figcaption>ggrt.conf <span>{{ .name }}</span></figcaption>
+        {{ $conf := (resources.Get (printf "conf/%s.conf" $id)).Content | strings.TrimSpace | htmlEscape }}
+        <pre tabindex="0"><code>{{ $conf | replaceRE `(?m)^(\s*)(#.*)$` `$1<span class="comment">$2</span>` | safeHTML }}</code></pre>
+      </figure>
+    </div>
+    {{ end }}
+    <p class="announces">{{ $n.asn }} announces <code>{{ $n.ipv4 }}</code> and <code>{{ $n.ipv6 }}</code> to dn42.</p>
   </div>
 </section>
 
@@ -75,9 +79,46 @@
   crossorigin=""></script>
 <script>
   (function () {
+    // POP picker. Without JS every panel stays visible and the cards are anchors.
+    var tabs = Array.from(document.querySelectorAll('[data-pop]'));
+    var markers = {};
+    function selectPop(id, updateUrl) {
+      if (!tabs.some(function (t) { return t.dataset.pop === id; })) return;
+      tabs.forEach(function (t) {
+        var on = t.dataset.pop === id;
+        t.setAttribute('aria-selected', on);
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.dataset.pop).hidden = !on;
+        if (markers[t.dataset.pop]) markers[t.dataset.pop].setRadius(on ? 10 : 6);
+      });
+      if (updateUrl) history.replaceState(null, '', '#' + id);
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function (e) {
+        e.preventDefault();
+        selectPop(t.dataset.pop, true);
+      });
+      t.addEventListener('keydown', function (e) {
+        var step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+        if (e.key === ' ') step = 0;
+        if (step === undefined) return;
+        e.preventDefault();
+        var next = tabs[(i + step + tabs.length) % tabs.length];
+        next.focus();
+        selectPop(next.dataset.pop, true);
+      });
+    });
+    function current() {
+      var id = location.hash.slice(1);
+      return tabs.some(function (t) { return t.dataset.pop === id; }) ? id : tabs[0].dataset.pop;
+    }
+    selectPop(current());
+    window.addEventListener('hashchange', function () { selectPop(current()); });
+    if (!window.L) return; // The picker works even if the map fails to load.
+
     var pops = [
       {{- range $n.pops }}
-      { name: {{ .name }}, coords: [{{ index .coords 0 }}, {{ index .coords 1 }}], url: {{ .dashboard | relURL }} },
+      { name: {{ .name }}, coords: [{{ index .coords 0 }}, {{ index .coords 1 }}], id: {{ lower .name }} },
       {{- end }}
     ];
     var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -102,10 +143,11 @@
     }).addTo(map).bindTooltip('iBGP', { sticky: true });
 
     pops.forEach(function (p) {
-      function go() { window.location.href = p.url; }
+      function go() { selectPop(p.id, true); }
       var m = L.circleMarker(p.coords, {
         radius: 8, color: bg, weight: 3, fillColor: accent, fillOpacity: 1
       }).addTo(map);
+      markers[p.id] = m;
       m.bindTooltip(p.name, { permanent: true, direction: 'top', offset: [0, -8], className: 'pop-label', interactive: true });
       m.on('click', go);
       m.on('tooltipopen', function (e) {
@@ -116,6 +158,7 @@
     });
 
     map.fitBounds(L.latLngBounds(pops.map(function (p) { return p.coords; })).pad(0.6));
+    selectPop(current());
   })();
 </script>
 {{ end }}
