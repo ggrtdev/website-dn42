@@ -18,4 +18,4 @@ disableKinds = ['taxonomy', 'term']
     noClasses = false
 
 [params]
-  description = 'AS4242423930 on dn42, running the ggrt BGP stack in Rust. Open for peering.'
+  description = 'AS4242423930 on dn42, running ggrt, a routing stack written in Rust. Open for peering.'
