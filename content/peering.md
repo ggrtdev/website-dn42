@@ -12,7 +12,7 @@ desc = 'Open peering policy. Every session lands on a router running ggrt.'
 | Open POP | **SEA1**, Seattle (AWS us-west-2) |
 | Tunnel | WireGuard |
 | BGP | MP-BGP over IPv6 link-local, IPv4 + IPv6 unicast |
-| Router | [ggrt](https://ggrt.roggnet.com/) (`ggrtd`) |
+| Router | [ggrt](https://ggrt.dev/) (`ggrtd`) |
 
 ## Policy
 
