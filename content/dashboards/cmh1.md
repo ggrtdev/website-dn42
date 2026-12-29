@@ -2,5 +2,5 @@
 title = 'CMH1'
 weight = 20
 desc = 'us-east-2 · internal'
-grafana_src = 'https://grafana-dn42.roggnetwork.com/public-dashboards/ec30ee62b4fc4422bca41dca2a50394a'
+grafana_src = 'https://grafana-dn42.ggrt.dev/public-dashboards/ec30ee62b4fc4422bca41dca2a50394a'
 +++
